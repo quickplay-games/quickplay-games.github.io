@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>كلمات — لعبة الكلمة اليومية العربية</title>
+<meta name="description" content="كلمات: لعبة تخمين الكلمة العربية اليومية. كلمة جديدة كل يوم، مجانية، بدون تحميل.">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { height:100%; background:#121213; color:#fff; font-family:'Segoe UI',Tahoma,system-ui,sans-serif; }
+  body { display:flex; flex-direction:column; align-items:center; min-height:100%; }
+  header { width:100%; max-width:500px; padding:12px 16px 8px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid #3a3a3c; }
+  h1 { font-size:26px; font-weight:800; color:#ffd166; letter-spacing:1px; }
+  .hbtns button { background:none; border:1px solid #3a3a3c; color:#fff; border-radius:8px; padding:6px 10px; font-size:15px; cursor:pointer; margin-inline-start:6px; font-family:inherit; }
+  #streak { font-size:13px; color:#9aa; }
+  #board { display:grid; grid-template-rows:repeat(6,1fr); gap:6px; padding:16px 8px; }
+  .row { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; }
+  .cell { width:min(15vw,62px); height:min(15vw,62px); border:2px solid #3a3a3c; display:flex; align-items:center; justify-content:center;
+          font-size:30px; font-weight:800; border-radius:6px; transition:background .3s, border-color .3s, transform .15s; background:#121213; }
+  .cell.pop { transform:scale(1.08); border-color:#565758; }
+  .cell.green { background:#538d4e; border-color:#538d4e; }
+  .cell.yellow { background:#c9a227; border-color:#c9a227; }
+  .cell.gray { background:#3a3a3c; border-color:#3a3a3c; }
+  #msg { min-height:26px; font-size:16px; color:#ffd166; font-weight:600; text-align:center; }
+  #kb { width:100%; max-width:520px; padding:8px 4px 16px; }
+  .krow { display:flex; justify-content:center; gap:4px; margin-bottom:6px; }
+  .key { flex:1 1 0; max-width:46px; height:52px; background:#565758; border:none; border-radius:5px; color:#fff;
+         font-size:19px; font-weight:700; cursor:pointer; font-family:inherit; transition:background .3s; }
+  .key.wide { max-width:70px; flex:1.6 1 0; font-size:14px; }
+  .key.green { background:#538d4e; } .key.yellow { background:#c9a227; } .key.gray { background:#2a2a2c; }
+  .key:active { transform:scale(.94); }
+  #modes { display:flex; gap:8px; padding:6px 0 2px; }
+  #modes button { background:#1e6f5c; border:none; color:#fff; padding:8px 14px; border-radius:8px; font-size:14px; font-weight:700; cursor:pointer; font-family:inherit; }
+  #modes button.ghost { background:#2a2a2c; }
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.78); display:none; align-items:center; justify-content:center; z-index:10; }
+  .modal.open { display:flex; }
+  .box { background:#1b1b1d; border:1px solid #3a3a3c; border-radius:14px; padding:22px; max-width:400px; width:90%; text-align:center; max-height:86vh; overflow:auto; }
+  .box h2 { color:#ffd166; margin-bottom:12px; font-size:21px; }
+  .box p, .box li { font-size:15px; line-height:1.8; color:#ddd; text-align:right; }
+  .box ul { padding-inline-start:18px; }
+  .ex { display:flex; gap:5px; justify-content:center; direction:rtl; margin:8px 0; }
+  .ex span { width:34px; height:34px; display:flex; align-items:center; justify-content:center; border-radius:5px; font-weight:800; font-size:19px; }
+  .box button.closeb { background:#538d4e; border:none; color:#fff; padding:10px 26px; border-radius:8px; font-size:16px; font-weight:700; cursor:pointer; margin-top:14px; font-family:inherit; }
+  #shareBtn { background:#1a7fbf; border:none; color:#fff; padding:10px 22px; border-radius:8px; font-size:15px; font-weight:700; cursor:pointer; margin-top:10px; font-family:inherit; }
+  .stat { display:inline-block; margin:0 10px; } .stat b { display:block; font-size:24px; color:#ffd166; }
+</style>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0f172a">
+<link rel="apple-touch-icon" href="/icons/icon-192.svg">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+</head>
+<body>
+<header>
+  <div>
+    <h1>كلمات</h1>
+    <div id="streak"></div>
+  </div>
+  <div class="hbtns">
+    <button id="helpBtn" title="كيفية اللعب">؟</button>
+    <button id="statBtn" title="إحصائيات">📊</button>
+  </div>
+</header>
+
+<div id="modes">
+  <button id="dailyBtn">الكلمة اليومية</button>
+  <button id="pracBtn" class="ghost">تدريب حر</button>
+</div>
+
+<div id="board"></div>
+<div id="msg"></div>
+<div id="kb"></div>
+
+<div class="modal" id="helpModal"><div class="box">
+  <h2>كيف تلعب؟</h2>
+  <p>خمّن الكلمة العربية من خمسة أحرف في ست محاولات. بعد كل محاولة تتلوّن المربعات:</p>
+  <div class="ex"><span style="background:#538d4e">م</span></div><p>أخضر: الحرف صحيح وفي مكانه الصحيح.</p>
+  <div class="ex"><span style="background:#c9a227">د</span></div><p>أصفر: الحرف موجود لكن في مكان آخر.</p>
+  <div class="ex"><span style="background:#3a3a3c">ر</span></div><p>رمادي: الحرف غير موجود في الكلمة.</p>
+  <ul>
+    <li>كلمة يومية جديدة كل يوم — نفس الكلمة لكل اللاعبين.</li>
+    <li>وضع التدريب الحر متاح في أي وقت ولا يؤثر على سلسلتك.</li>
+    <li>تُحتسب الهمزة بأشكالها (أ إ آ) كالألف، والألف المقصورة كالياء، والتاء المربوطة كالهاء.</li>
+  </ul>
+  <button class="closeb" data-close="helpModal">ابدأ اللعب</button>
+</div></div>
+
+<div class="modal" id="statModal"><div class="box">
+  <h2>إحصائياتك</h2>
+  <div id="statBody"></div>
+  <button id="shareBtn" style="display:none">مشاركة النتيجة 📋</button>
+  <button class="closeb" data-close="statModal">إغلاق</button>
+</div></div>
+
+<div class="modal" id="endModal"><div class="box">
+  <h2 id="endTitle"></h2>
+  <p id="endWord" style="text-align:center;font-size:22px;font-weight:800;color:#fff"></p>
+  <div id="endShare"></div>
+  <button id="shareBtn2">مشاركة النتيجة 📋</button>
+  <button class="closeb" data-close="endModal">متابعة</button>
+</div></div>
+
+<script>
+const WORDS = ["مدرسة", "مكتبة", "جامعة", "سيارة", "طائرة", "سفينة", "حقيبة", "قصيدة", "رواية", "جريدة", "صحيفة", "تلفاز", "خريطة", "نافذة", "حديقة", "أزهار", "أشجار", "صحراء", "بحيرة", "أنهار", "أمواج", "سحابة", "أمطار", "عاصفة", "أقمار", "كواكب", "أحجار", "أخشاب", "أوراق", "أقلام", "دفاتر", "مسطرة", "فرشاة", "ألوان", "تمثال", "متاحف", "مسارح", "سينما", "أغنية", "أنغام", "رياضة", "ملاعب", "أهداف", "بطولة", "جائزة", "خسارة", "أموال", "أسواق", "تجارة", "بضاعة", "متاجر", "زبائن", "أعمال", "رواتب", "أطعمة", "مشروب", "تفاحة", "طماطم", "دجاجة", "أسماك", "وجبات", "مطابخ", "ملعقة", "أطباق", "أكواب", "فنجان", "إبريق", "أفران", "ثلاجة", "غسالة", "مروحة", "مكواة", "مكنسة", "سجادة", "مرايا", "منشفة", "صابون", "معجون", "شامبو", "مصباح", "أسلاك", "مفتاح", "أقفال", "أجراس", "ساعات", "تقويم", "بوصلة", "منظار", "طوابع", "محفظة", "نظارة", "أحذية", "قمصان", "بنطال", "فستان", "جوارب", "ملابس", "خواتم", "أساور", "ألماس", "ياقوت", "أقدام", "أكتاف", "أسنان", "أمراض", "أدوية", "أطباء", "ممرضة", "جراحة", "ضمادة", "ميزان", "حرارة", "أورام", "أمهات", "أخوات", "أبناء", "أطفال", "أجداد", "أعمام", "أخوال", "أزواج", "جيران", "أقارب", "إنسان", "فتيات", "أرانب", "فئران", "سنجاب", "زرافة", "نعامة", "عصفور", "حمامة", "ببغاء", "طاووس", "فراشة", "يعسوب", "بعوضة", "ذبابة", "صرصور", "ثعبان", "سحلية", "تمساح", "أودية", "جزيرة", "بركان", "بستان", "زيتون", "أعشاب", "أغصان", "منازل", "عمارة", "أبراج", "أكواخ", "مساجد", "كنيسة", "عيادة", "مطاعم", "مقاهي", "فنادق", "محطات", "أنفاق", "ميدان", "مصانع", "مخازن", "أبواب", "جدران", "أرضية", "بوابة", "قوارب", "غواصة", "حافلة", "شاحنة", "دراجة", "صاروخ", "منطاد", "تعليم", "تدريس", "قراءة", "كتابة", "سباحة", "طيران", "سياحة", "زراعة", "تصليح", "تنظيف", "ترتيب", "خياطة", "نجارة", "حدادة", "سباكة", "تصوير", "تمثيل", "إخراج", "تأليف", "ترجمة", "تحرير", "طباعة", "إذاعة", "اتصال", "خطابة", "إلقاء", "تدريب", "تمرين", "تسلية", "ترفيه", "أحلام", "تفكير", "تخطيط", "مشكلة", "أسئلة", "أجوبة", "أسرار", "ألغاز", "حكاية", "ملحمة", "أشعار", "معرفة", "ثقافة", "أفكار", "مبادئ", "قانون", "عدالة", "هزيمة", "أسلحة", "قنبلة", "بارود", "أسوار", "جميلة", "قبيحة", "كبيرة", "صغيرة", "طويلة", "قصيرة", "سريعة", "بطيئة", "ضعيفة", "سعيدة", "حزينة", "غاضبة", "هادئة", "نشيطة", "كسولة", "شجاعة", "جبانة", "كريمة", "بخيلة", "صادقة", "كاذبة", "مخلصة", "صبورة", "متوتر", "مرتاح", "متعبة", "جوعان", "عطشان", "شبعان", "فقيرة", "مريضة", "سليمة", "نظيفة", "مرتبة", "فوضوي", "صاخبة", "مزدحم", "فارغة", "ممتلئ", "ثقيلة", "خفيفة", "ناعمة", "باردة", "دافئة", "مبللة", "مشمسة", "غائمة", "ممطرة", "أسبوع", "سنوات", "ليالي", "اليوم", "ثانية", "دقيقة", "بداية", "نهاية", "مواقف", "مخارج", "لوحات", "رحلات", "عواصم", "مدينة", "بلدان", "أوطان", "قارات", "لهجات", "عائلة", "صداقة", "إخلاص", "أمانة", "موهبة", "مهارة", "تجربة", "حضارة", "قنوات", "برامج", "حاسوب", "شاشات", "برمجة", "شبكات", "مواقع", "صفحات", "ملفات", "طابعة", "سماعة", "روبوت", "أضواء", "نيران", "حرائق"];
+const ROWS = [
+  ['ض','ص','ث','ق','ف','غ','ع','ه','خ','ح','ج','د','ذ'],
+  ['ش','س','ي','ب','ل','ا','ت','ن','م','ك','ط'],
+  ['ئ','ء','ؤ','ر','ى','ة','و','ز','ظ']
+];
+const norm = w => w.replace(/[ً-ٟـ]/g,'')
+  .replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/ة/g,'ه');
+const AR_NUM = s => String(s).replace(/[0-9]/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const store = {
+  get(k,d){ try{const v=localStorage.getItem('kalimat_'+k); return v===null?d:JSON.parse(v);}catch(e){return d;} },
+  set(k,v){ try{localStorage.setItem('kalimat_'+k,JSON.stringify(v));}catch(e){} }
+};
+function seedToday(){ const d=new Date(); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); }
+function todayLabel(){ return new Date().toLocaleDateString('ar-EG',{day:'numeric',month:'long',year:'numeric'}); }
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function dailyWord(){ const r=mulberry32(seedToday()); return WORDS[(r()*WORDS.length)|0]; }
+function pracWord(){ return WORDS[(Math.random()*WORDS.length)|0]; }
+
+let mode='daily', target, targetN, grid, row, col, done, won, keyState={};
+const board=document.getElementById('board'), kb=document.getElementById('kb'), msg=document.getElementById('msg');
+
+function stats(){ return store.get('stats',{played:0,wins:0,streak:0,maxStreak:0,dist:[0,0,0,0,0,0]}); }
+function renderStreak(){ const s=stats(); document.getElementById('streak').textContent = s.streak>0 ? ('🔥 سلسلة: '+AR_NUM(s.streak)) : ''; }
+
+function newGame(m){
+  mode=m;
+  target = m==='daily' ? dailyWord() : pracWord();
+  targetN = norm(target);
+  if(m==='daily'){
+    const saved = store.get('day_'+seedToday(), null);
+    if(saved && saved.word===target){ grid=saved.grid; row=saved.row; done=saved.done; won=saved.won; }
+    else { grid=Array.from({length:6},()=>Array(5).fill('')); row=0; done=false; won=false; }
+  } else { grid=Array.from({length:6},()=>Array(5).fill('')); row=0; done=false; won=false; }
+  col=0; for(const r of grid) if(r.every(c=>c==='')) break; else col=0;
+  // recompute col for current row
+  col = 0;
+  keyState={};
+  for(let r=0;r<row;r++) paintKeys(grid[r]);
+  document.getElementById('dailyBtn').className = m==='daily'?'':'ghost';
+  document.getElementById('pracBtn').className = m==='practice'?'':'ghost';
+  msg.textContent = m==='daily' ? ('كلمة اليوم — '+todayLabel()) : 'تدريب حر';
+  drawBoard(); drawKeys();
+  if(done) showEnd(false);
+}
+function saveDay(){ if(mode==='daily') store.set('day_'+seedToday(),{word:target,grid,row,done,won}); }
+
+function drawBoard(){
+  board.innerHTML='';
+  for(let r=0;r<6;r++){
+    const rowEl=document.createElement('div'); rowEl.className='row';
+    for(let c=0;c<5;c++){
+      const cell=document.createElement('div'); cell.className='cell'; cell.id='c'+r+'_'+c;
+      if(grid[r][c]) cell.textContent=grid[r][c];
+      if(r<row || (r===row&&done)){
+        const res=evalRow(grid[r]);
+        cell.classList.add(res[c]);
+      }
+      rowEl.appendChild(cell);
+    }
+    board.appendChild(rowEl);
+  }
+}
+function evalRow(g){
+  const gN=g.map(l=>norm(l)), t=targetN.split(''), res=Array(5).fill('gray'), used=Array(5).fill(false);
+  for(let i=0;i<5;i++) if(gN[i]===t[i]){res[i]='green';used[i]=true;}
+  for(let i=0;i<5;i++){ if(res[i]==='green')continue;
+    for(let j=0;j<5;j++){ if(!used[j]&&gN[i]===t[j]){res[i]='yellow';used[j]=true;break;} } }
+  return res;
+}
+function drawKeys(){
+  kb.innerHTML='';
+  ROWS.forEach(r=>{
+    const rowEl=document.createElement('div'); rowEl.className='krow';
+    r.forEach(l=>{
+      const k=document.createElement('button'); k.className='key'; k.textContent=l; k.dataset.k=l;
+      if(keyState[l]) k.classList.add(keyState[l]);
+      k.onclick=()=>press(l);
+      rowEl.appendChild(k);
+    });
+    kb.appendChild(rowEl);
+  });
+  const last=document.createElement('div'); last.className='krow';
+  const ent=document.createElement('button'); ent.className='key wide'; ent.textContent='إدخال ↵'; ent.onclick=()=>press('ENTER');
+  const del=document.createElement('button'); del.className='key wide'; del.textContent='مسح ⌫'; del.onclick=()=>press('BACK');
+  last.appendChild(ent); last.appendChild(del);
+  kb.appendChild(last);
+}
+function paintKeys(g){
+  const res=evalRow(g), pri={green:3,yellow:2,gray:1};
+  for(let i=0;i<5;i++){ const l=g[i];
+    if(!keyState[l] || pri[res[i]]>pri[keyState[l]]) keyState[l]=res[i]; }
+}
+function press(k){
+  if(done) return;
+  if(k==='ENTER'){ submit(); return; }
+  if(k==='BACK'){
+    if(col>0){ col--; grid[row][col]=''; const cell=document.getElementById('c'+row+'_'+col); cell.textContent=''; cell.classList.remove('pop'); }
+    return;
+  }
+  if(col>=5) return;
+  grid[row][col]=k;
+  const cell=document.getElementById('c'+row+'_'+col);
+  cell.textContent=k; cell.classList.add('pop');
+  setTimeout(()=>cell.classList.remove('pop'),160);
+  col++;
+}
+function shakeRow(){
+  const cells=[...board.children[row].children];
+  cells.forEach(c=>{ c.style.transform='translateX(6px)'; setTimeout(()=>c.style.transform='translateX(-6px)',90); setTimeout(()=>c.style.transform='',180); });
+}
+function submit(){
+  if(col<5){ msg.textContent='الكلمة يجب أن تكون خمسة أحرف'; shakeRow(); return; }
+  const g=grid[row], res=evalRow(g);
+  // reveal with stagger
+  for(let i=0;i<5;i++){
+    const cell=document.getElementById('c'+row+'_'+i);
+    setTimeout(()=>{ cell.style.transform='rotateX(90deg)'; setTimeout(()=>{ cell.classList.add(res[i]); cell.style.transform=''; },150); }, i*220);
+  }
+  setTimeout(()=>{
+    paintKeys(g); drawKeys();
+    if(res.every(x=>x==='green')){ won=true; done=true; finish(); }
+    else if(row===5){ won=false; done=true; finish(); }
+    else { row++; col=0; msg.textContent = mode==='daily' ? ('كلمة اليوم — '+todayLabel()) : 'تدريب حر'; }
+    saveDay();
+  }, 5*220+250);
+}
+function finish(){
+  if(mode==='daily'){
+    const s=stats(); s.played++;
+    if(won){ s.wins++; s.streak++; s.maxStreak=Math.max(s.maxStreak,s.streak); s.dist[row]++; }
+    else s.streak=0;
+    store.set('stats',s); renderStreak();
+  }
+  showEnd(true);
+}
+function shareText(){
+  let t = 'كلمات | '+(mode==='daily'?todayLabel():'تدريب')+'\n';
+  t += (won?(row+1):'X')+'/6\n';
+  for(let r=0;r<=row && r<6;r++){
+    const res=evalRow(grid[r]);
+    t += res.map(x=>x==='green'?'🟩':x==='yellow'?'🟨':'⬜').join('')+'\n';
+  }
+  return t.trim();
+}
+function doShare(){
+  const t=shareText();
+  if(navigator.clipboard) navigator.clipboard.writeText(t).then(()=>{ msg.textContent='تم النسخ! الصق النتيجة في أي مكان'; });
+}
+function showEnd(fresh){
+  const em=document.getElementById('endModal');
+  document.getElementById('endTitle').textContent = won ? ['','عبقري! 🏆','رائع! 🌟','ممتاز! 👏','جيد جداً! 💪','جيد! 👍','بالكاد! 😅'][row] || 'أحسنت!' : 'انتهت المحاولات';
+  document.getElementById('endWord').textContent = 'الكلمة: '+target;
+  document.getElementById('shareBtn2').onclick=doShare;
+  if(mode==='daily' && fresh) setTimeout(()=>em.classList.add('open'), 600);
+  else if(mode==='daily' && !fresh && done) {} // don't reopen on reload
+  document.getElementById('shareBtn').style.display='inline-block';
+}
+document.getElementById('shareBtn2').onclick=doShare;
+
+function showStats(){
+  const s=stats();
+  const winRate = s.played? Math.round(100*s.wins/s.played):0;
+  document.getElementById('statBody').innerHTML =
+    '<span class="stat"><b>'+AR_NUM(s.played)+'</b>لعبت</span>'+
+    '<span class="stat"><b>'+AR_NUM(winRate)+'٪</b>فوز</span>'+
+    '<span class="stat"><b>'+AR_NUM(s.streak)+'</b>سلسلة</span>'+
+    '<span class="stat"><b>'+AR_NUM(s.maxStreak)+'</b>أطول سلسلة</span>';
+  document.getElementById('shareBtn').onclick=doShare;
+  document.getElementById('statModal').classList.add('open');
+}
+document.getElementById('statBtn').onclick=showStats;
+document.getElementById('helpBtn').onclick=()=>document.getElementById('helpModal').classList.add('open');
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>document.getElementById(b.dataset.close).classList.remove('open'));
+document.getElementById('dailyBtn').onclick=()=>newGame('daily');
+document.getElementById('pracBtn').onclick=()=>newGame('practice');
+
+window.addEventListener('keydown', e=>{
+  if(e.key==='Enter'){press('ENTER');return;}
+  if(e.key==='Backspace'){press('BACK');return;}
+  const map={'ذ':'ذ','ض':'ض','ص':'ص','ث':'ث','ق':'ق','ف':'ف','غ':'غ','ع':'ع','ه':'ه','خ':'خ','ح':'ح','ج':'ج','د':'د','ش':'ش','س':'س','ي':'ي','ب':'ب','ل':'ل','ا':'ا','ت':'ت','ن':'ن','م':'م','ك':'ك','ط':'ط','ئ':'ئ','ء':'ء','ؤ':'ؤ','ر':'ر','ى':'ى','ة':'ة','و':'و','ز':'ز','ظ':'ظ'};
+  if(map[e.key]) press(map[e.key]);
+});
+
+if(!store.get('seenHelp',false)){ document.getElementById('helpModal').classList.add('open'); store.set('seenHelp',true); }
+renderStreak();
+newGame('daily');
+</script>
+
+<script>
+(function(){
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){});}
+var deferred=null, btn=null;
+function mk(){btn=document.createElement('button');btn.textContent='ثبّت اللعبة';
+btn.style.cssText='position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:9999;padding:12px 22px;border:0;border-radius:999px;background:#22c55e;color:#04150a;font:700 16px/1 system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.4);cursor:pointer;direction:rtl;display:none;';
+btn.addEventListener('click',function(){if(deferred){deferred.prompt();deferred.userChoice.finally(function(){deferred=null;btn.style.display='none';});}});
+document.body.appendChild(btn);}
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;if(!btn)mk();btn.style.display='block';});
+window.addEventListener('appinstalled',function(){if(btn)btn.style.display='none';});
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',mk);}else{mk();}
+})();
+</script>
+</body>
+</html>
